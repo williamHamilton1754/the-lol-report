@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { createClient } from "@/utils/supabase/server";
+import { getDefaultStudyId } from "@/utils/study-defaults";
 
 const NEW_STYLE_MIN_STUDY_ID = 7;
 
@@ -50,18 +51,7 @@ export default async function LegacyNewStyleReportPage({
   }
 
   const supabase = await createClient();
-  const { data: studies, error } = await supabase
-    .from("studies")
-    .select("id")
-    .gte("id", NEW_STYLE_MIN_STUDY_ID)
-    .order("id", { ascending: false })
-    .limit(1);
-
-  if (error) {
-    throw new Error(`Unable to load new style studies: ${error.message}`);
-  }
-
-  const defaultStudyId = studies?.[0]?.id ?? null;
+  const defaultStudyId = await getDefaultStudyId(supabase, NEW_STYLE_MIN_STUDY_ID);
   if (defaultStudyId === null) {
     redirect("/");
   }

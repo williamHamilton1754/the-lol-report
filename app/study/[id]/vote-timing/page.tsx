@@ -9,6 +9,7 @@ import { formatDurationFromMinutes } from "@/utils/format-duration";
 import { createClient } from "@/utils/supabase/server";
 import type { StudyCaptionVoteEventRow } from "@/utils/study-vote-events";
 import { formatStudyWindow, getStudyLabel } from "@/utils/study-names";
+import { withStudyTitles } from "@/utils/study-titles-data";
 
 const DEFAULT_MIN_VOTES = 2;
 const MAX_MIN_VOTES = 1000;
@@ -38,7 +39,7 @@ type StudySummary = Pick<
   | "start_datetime_utc"
   | "end_datetime_utc"
   | "created_datetime_utc"
->;
+> & { title?: string | null };
 
 type StudyCaptionMappingRow = Pick<Tables<"study_caption_mappings">, "id" | "study_id" | "caption_id">;
 
@@ -316,19 +317,21 @@ const getFastestUserSummary = (summaries: UserVoteTimingSummary[]) =>
 
 const getStudies = async (
   supabase: SupabaseClient<Database>,
-): Promise<StudySummary[]> => {
-  return fetchRowsWithPagination<StudySummary>({
-    contextLabel: "studies",
-    runQuery: async (from, to) =>
-      (await supabase
-        .from("studies")
-        .select(
-          "id, slug, description, start_datetime_utc, end_datetime_utc, created_datetime_utc",
-        )
-        .order("id", { ascending: false })
-        .range(from, to)) as SupabaseQueryResult<StudySummary>,
-  });
-};
+): Promise<StudySummary[]> =>
+  withStudyTitles(
+    supabase,
+    await fetchRowsWithPagination<StudySummary>({
+      contextLabel: "studies",
+      runQuery: async (from, to) =>
+        (await supabase
+          .from("studies")
+          .select(
+            "id, slug, description, start_datetime_utc, end_datetime_utc, created_datetime_utc",
+          )
+          .order("id", { ascending: false })
+          .range(from, to)) as SupabaseQueryResult<StudySummary>,
+    }),
+  );
 
 const getStudyCaptionMappings = async (
   supabase: SupabaseClient<Database>,

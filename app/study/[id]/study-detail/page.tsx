@@ -23,6 +23,7 @@ import {
   type StudyVoteValue,
 } from "@/utils/study-vote-events";
 import { formatStudyWindow, getStudyLabel } from "@/utils/study-names";
+import { withStudyTitles } from "@/utils/study-titles-data";
 
 const QUERY_CHUNK_SIZE = 120;
 const MIN_QUERY_CHUNK_SIZE = 1;
@@ -54,7 +55,7 @@ type StudySummary = Pick<
   | "start_datetime_utc"
   | "end_datetime_utc"
   | "created_datetime_utc"
->;
+> & { title?: string | null };
 
 type StudyCaptionMappingRow = Pick<
   Tables<"study_caption_mappings">,
@@ -119,16 +120,6 @@ const createEmptyVoteDistributionCountMap = () =>
   new Map<StudyVoteValue, number>(STUDY_VOTE_VALUE_ORDER.map((voteValue) => [voteValue, 0]));
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
-
-const utcDateTimeFormatter = new Intl.DateTimeFormat("en-US", {
-  year: "numeric",
-  month: "short",
-  day: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-  timeZone: "UTC",
-  timeZoneName: "short",
-});
 
 const parseStudyIdParam = (rawValue: string) => {
   const parsed = Number.parseInt(rawValue, 10);
@@ -483,17 +474,20 @@ const getCaptionText = (content: string | null) => {
 };
 
 const getStudies = async (supabase: SupabaseClient<Database>): Promise<StudySummary[]> =>
-  fetchRowsWithPagination<StudySummary>({
-    contextLabel: "studies",
-    runQuery: async (from, to) =>
-      (await supabase
-        .from("studies")
-        .select(
-          "id, slug, description, start_datetime_utc, end_datetime_utc, created_datetime_utc",
-        )
-        .order("id", { ascending: false })
-        .range(from, to)) as SupabaseQueryResult<StudySummary>,
-  });
+  withStudyTitles(
+    supabase,
+    await fetchRowsWithPagination<StudySummary>({
+      contextLabel: "studies",
+      runQuery: async (from, to) =>
+        (await supabase
+          .from("studies")
+          .select(
+            "id, slug, description, start_datetime_utc, end_datetime_utc, created_datetime_utc",
+          )
+          .order("id", { ascending: false })
+          .range(from, to)) as SupabaseQueryResult<StudySummary>,
+    }),
+  );
 
 const getStudyCaptionMappings = async (
   supabase: SupabaseClient<Database>,

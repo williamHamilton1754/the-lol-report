@@ -10,6 +10,7 @@ export type NamedStudy = {
   start_datetime_utc: string | null;
   end_datetime_utc: string | null;
   created_datetime_utc: string;
+  title?: string | null;
 };
 
 // One fixed zone, so a study has the same date on the server and for everyone.
@@ -54,9 +55,10 @@ export const getReadableStudyName = (slug: string | null) => {
 
 // A written title if there is one, otherwise the cleaned-up stored name.
 const getStudyTitle = (study: NamedStudy) =>
-  (study.slug && STUDY_TITLES[study.slug]) ??
-  getReadableStudyName(study.slug) ??
-  (study.slug ? null : study.description);
+  study.title?.trim() ||
+  ((study.slug && STUDY_TITLES[study.slug]) ??
+    getReadableStudyName(study.slug) ??
+    (study.slug ? null : study.description));
 
 export const getStudyLabel = (study: NamedStudy) => {
   const title = getStudyTitle(study);

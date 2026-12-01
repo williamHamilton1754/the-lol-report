@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { createClient } from "@/utils/supabase/server";
+import { getDefaultStudyId } from "@/utils/study-defaults";
 
 type LegacyStudyUserUpvoteRatePageProps = {
   searchParams: Promise<{
@@ -34,17 +35,7 @@ export default async function LegacyStudyUserUpvoteRatePage({
   }
 
   const supabase = await createClient();
-  const { data: studies, error } = await supabase
-    .from("studies")
-    .select("id")
-    .order("id", { ascending: false })
-    .limit(1);
-
-  if (error) {
-    throw new Error(`Unable to load studies: ${error.message}`);
-  }
-
-  const defaultStudyId = studies?.[0]?.id ?? null;
+  const defaultStudyId = await getDefaultStudyId(supabase);
   if (defaultStudyId === null) {
     redirect("/");
   }

@@ -1578,6 +1578,27 @@ export type Database = {
         }
         Relationships: []
       }
+      study_titles: {
+        Row: {
+          study_id: number
+          title: string
+          updated_by: string | null
+          updated_datetime_utc: string
+        }
+        Insert: {
+          study_id: number
+          title: string
+          updated_by?: string | null
+          updated_datetime_utc?: string
+        }
+        Update: {
+          study_id?: number
+          title?: string
+          updated_by?: string | null
+          updated_datetime_utc?: string
+        }
+        Relationships: []
+      }
       studies: {
         Row: {
           created_datetime_utc: string

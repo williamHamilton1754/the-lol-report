@@ -14,6 +14,7 @@ import type { Database, Tables } from "@/src/types/supabase";
 import { formatDurationFromMinutes } from "@/utils/format-duration";
 import { createClient } from "@/utils/supabase/server";
 import { getStudyLabel } from "@/utils/study-names";
+import { withStudyTitles } from "@/utils/study-titles-data";
 
 const NEW_STYLE_MIN_STUDY_ID = 7;
 const DEFAULT_MIN_USER_NAVIGATION_EVENTS = 1;
@@ -44,7 +45,7 @@ type StudySummary = Pick<
   | "start_datetime_utc"
   | "end_datetime_utc"
   | "created_datetime_utc"
->;
+> & { title?: string | null };
 
 type StudyCaptionMappingRow = Pick<
   Tables<"study_caption_mappings">,
@@ -296,18 +297,21 @@ const fetchRowsWithAdaptiveChunks = async <TRow,>({
 };
 
 const getStudies = async (supabase: SupabaseClient<Database>): Promise<StudySummary[]> =>
-  fetchRowsWithPagination<StudySummary>({
-    contextLabel: "new style studies",
-    runQuery: async (from, to) =>
-      (await supabase
-        .from("studies")
-        .select(
-          "id, slug, description, start_datetime_utc, end_datetime_utc, created_datetime_utc",
-        )
-        .gte("id", NEW_STYLE_MIN_STUDY_ID)
-        .order("id", { ascending: false })
-        .range(from, to)) as SupabaseQueryResult<StudySummary>,
-  });
+  withStudyTitles(
+    supabase,
+    await fetchRowsWithPagination<StudySummary>({
+      contextLabel: "new style studies",
+      runQuery: async (from, to) =>
+        (await supabase
+          .from("studies")
+          .select(
+            "id, slug, description, start_datetime_utc, end_datetime_utc, created_datetime_utc",
+          )
+          .gte("id", NEW_STYLE_MIN_STUDY_ID)
+          .order("id", { ascending: false })
+          .range(from, to)) as SupabaseQueryResult<StudySummary>,
+    }),
+  );
 
 const getStudyCaptionMappings = async (
   supabase: SupabaseClient<Database>,

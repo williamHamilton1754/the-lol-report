@@ -8,6 +8,7 @@ import {
 } from "@/utils/study-vote-events";
 import { createClient } from "@/utils/supabase/server";
 import { formatStudyWindow, getStudyLabel } from "@/utils/study-names";
+import { withStudyTitles } from "@/utils/study-titles-data";
 
 const QUERY_CHUNK_SIZE = 120;
 const MIN_QUERY_CHUNK_SIZE = 1;
@@ -32,7 +33,7 @@ type StudySummary = Pick<
   | "start_datetime_utc"
   | "end_datetime_utc"
   | "created_datetime_utc"
->;
+> & { title?: string | null };
 
 type StudyCaptionMappingRow = Pick<Tables<"study_caption_mappings">, "id" | "study_id" | "caption_id">;
 
@@ -336,19 +337,21 @@ const buildMetricComparisonRows = (
   },
 ];
 
-const getStudies = async (supabase: SupabaseClient<Database>): Promise<StudySummary[]> => {
-  return fetchRowsWithPagination<StudySummary>({
-    contextLabel: "studies",
-    runQuery: async (from, to) =>
-      (await supabase
-        .from("studies")
-        .select(
-          "id, slug, description, start_datetime_utc, end_datetime_utc, created_datetime_utc",
-        )
-        .order("id", { ascending: false })
-        .range(from, to)) as SupabaseQueryResult<StudySummary>,
-  });
-};
+const getStudies = async (supabase: SupabaseClient<Database>): Promise<StudySummary[]> =>
+  withStudyTitles(
+    supabase,
+    await fetchRowsWithPagination<StudySummary>({
+      contextLabel: "studies",
+      runQuery: async (from, to) =>
+        (await supabase
+          .from("studies")
+          .select(
+            "id, slug, description, start_datetime_utc, end_datetime_utc, created_datetime_utc",
+          )
+          .order("id", { ascending: false })
+          .range(from, to)) as SupabaseQueryResult<StudySummary>,
+    }),
+  );
 
 const getStudyCaptionMappings = async (
   supabase: SupabaseClient<Database>,

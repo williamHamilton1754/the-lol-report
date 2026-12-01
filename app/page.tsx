@@ -1,6 +1,8 @@
 import { TopNavbar } from "@/components/top-navbar";
 import { createClient } from "@/utils/supabase/server";
 import Link from "next/link";
+import { getDefaultStudyId } from "@/utils/study-defaults";
+import { getStudies, getStudyLabel } from "@/utils/study-engagement-risk";
 
 const NEW_STYLE_MIN_STUDY_ID = 7;
 
@@ -9,29 +11,13 @@ export default async function Home() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const [
-    { data: studies, error: studiesError },
-    { data: newStyleStudies, error: newStyleStudiesError },
-  ] = await Promise.all([
-    supabase.from("studies").select("id").order("id", { ascending: false }).limit(1),
-    supabase
-      .from("studies")
-      .select("id")
-      .gte("id", NEW_STYLE_MIN_STUDY_ID)
-      .order("id", { ascending: false })
-      .limit(1),
+  const [latestStudyId, latestNewStyleStudyId] = await Promise.all([
+    getDefaultStudyId(supabase),
+    getDefaultStudyId(supabase, NEW_STYLE_MIN_STUDY_ID),
   ]);
-
-  if (studiesError) {
-    throw new Error(`Unable to load studies: ${studiesError.message}`);
-  }
-
-  if (newStyleStudiesError) {
-    throw new Error(`Unable to load new style studies: ${newStyleStudiesError.message}`);
-  }
-
-  const latestStudyId = studies?.[0]?.id ?? null;
-  const latestNewStyleStudyId = newStyleStudies?.[0]?.id ?? null;
+  const latestNewStyleStudy = latestNewStyleStudyId
+    ? (await getStudies(supabase)).find((study) => study.id === latestNewStyleStudyId)
+    : undefined;
   const additionalReports = [
     {
       title: "Study detail",
@@ -47,6 +33,11 @@ export default async function Home() {
       title: "Clean results",
       description: "Compare results without flagged raters",
       href: latestStudyId ? `/study/${latestStudyId}/clean-results` : null,
+    },
+    {
+      title: "Study titles",
+      description: "Give studies plain-language names",
+      href: "/study-titles",
     },
     {
       title: "Study-to-study comparison",
@@ -99,7 +90,14 @@ export default async function Home() {
                 href={`/study/${latestNewStyleStudyId}/new-style-report`}
                 className="app-button app-button-primary flex min-h-44 w-full items-center justify-center rounded-2xl px-8 py-10 text-center text-4xl font-semibold tracking-tight transition sm:text-5xl"
               >
-                Latest Study
+                <span>
+                  Latest Study
+                  {latestNewStyleStudy ? (
+                    <span className="mt-3 block text-base font-medium tracking-normal">
+                      {getStudyLabel(latestNewStyleStudy)}
+                    </span>
+                  ) : null}
+                </span>
               </Link>
             ) : (
               <span className="app-button flex min-h-44 w-full cursor-not-allowed items-center justify-center rounded-2xl px-8 py-10 text-center text-4xl font-semibold tracking-tight opacity-60 sm:text-5xl">
