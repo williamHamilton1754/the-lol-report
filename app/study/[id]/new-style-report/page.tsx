@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { LocalStudyWindow } from "@/components/local-study-window";
 import { ReportLoadForm } from "@/components/report-load-form";
 import {
   StudyNewStyleCaptionBreakdown,
@@ -13,7 +12,7 @@ import {
 import type { Database, Tables } from "@/src/types/supabase";
 import { formatDurationFromMinutes } from "@/utils/format-duration";
 import { createClient } from "@/utils/supabase/server";
-import { getStudyLabel } from "@/utils/study-names";
+import { formatStudyWindow, getStudyLabel } from "@/utils/study-names";
 import { withStudyTitles } from "@/utils/study-titles-data";
 
 const NEW_STYLE_MIN_STUDY_ID = 7;
@@ -874,11 +873,7 @@ export default async function NewStyleReportPage({
               <p className="app-muted mt-1 text-xs">Original name: {report.study.slug}</p>
             ) : null}
             <p className="app-muted mt-2 text-sm">
-              Study window:{" "}
-              <LocalStudyWindow
-                start={report.study.start_datetime_utc ?? report.study.created_datetime_utc}
-                end={report.study.end_datetime_utc}
-              />
+              Study window:{formatStudyWindow(report.study)}
             </p>
           </section>
 

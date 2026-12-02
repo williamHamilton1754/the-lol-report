@@ -8,7 +8,12 @@ import type { Database, Tables } from "@/src/types/supabase";
 import { formatDurationFromMinutes } from "@/utils/format-duration";
 import { createClient } from "@/utils/supabase/server";
 import type { StudyCaptionVoteEventRow } from "@/utils/study-vote-events";
-import { formatStudyWindow, getStudyLabel } from "@/utils/study-names";
+import {
+  describeStudyStartSource,
+  formatStudyDateTime,
+  formatStudyWindow,
+  getStudyLabel,
+} from "@/utils/study-names";
 import { withStudyTitles } from "@/utils/study-titles-data";
 
 const DEFAULT_MIN_VOTES = 2;
@@ -615,7 +620,8 @@ export default async function StudyVoteTimingPage({
           {selectedReport ? (
             <p className="app-muted text-sm">
               Study window: {formatStudyWindow(selectedReport.study)} | Timer start:{" "}
-              {selectedReport.study_started_at_utc} ({selectedReport.study_start_source})
+              {formatStudyDateTime(selectedReport.study_started_at_utc)} (
+              {describeStudyStartSource(selectedReport.study_start_source)})
             </p>
           ) : null}
         </header>

@@ -73,16 +73,25 @@ export const getShortStudyLabel = (study: NamedStudy) => {
   return date ? `#${study.id} ${date}` : `#${study.id}`;
 };
 
+const DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+};
+
+// One timestamp in the same style as study windows, e.g. "Sep 29, 2026, 5:15 PM".
+export const formatStudyDateTime = (value: string | null | undefined) =>
+  (value && formatDate(value, DATE_TIME_OPTIONS)) || "n/a";
+
+// Where a study's start time came from, in plain words.
+export const describeStudyStartSource = (source: string) =>
+  source === "start_datetime_utc" ? "scheduled start" : "study created; no start time set";
+
 export const formatStudyWindow = (study: NamedStudy) => {
-  const options: Intl.DateTimeFormatOptions = {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  };
-  const start = formatDate(getStart(study), options) ?? "n/a";
-  const end = (study.end_datetime_utc && formatDate(study.end_datetime_utc, options)) || "n/a";
+  const start = formatStudyDateTime(getStart(study));
+  const end = formatStudyDateTime(study.end_datetime_utc);
 
   return `${start} to ${end} (Eastern)`;
 };

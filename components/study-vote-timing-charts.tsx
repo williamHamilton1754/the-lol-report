@@ -12,6 +12,7 @@ import {
 } from "recharts";
 
 import { formatDurationFromMinutes } from "@/utils/format-duration";
+import { describeStudyStartSource, formatStudyDateTime } from "@/utils/study-names";
 
 export type StudyVoteTimingChartRow = {
   point_rank: number;
@@ -107,8 +108,8 @@ const VoteTimingTooltip = ({
       <p>
         Avg gap: {formatDuration(row.average_minutes_between_votes)}
       </p>
-      <p className="app-muted mt-2">First: {row.first_vote_at_utc}</p>
-      <p className="app-muted">Last: {row.last_vote_at_utc}</p>
+      <p className="app-muted mt-2">First: {formatStudyDateTime(row.first_vote_at_utc)}</p>
+      <p className="app-muted">Last: {formatStudyDateTime(row.last_vote_at_utc)}</p>
     </div>
   );
 };
@@ -190,7 +191,8 @@ export function StudyVoteTimingCharts({ charts }: StudyVoteTimingChartsProps) {
                   </p>
                 </div>
                 <p className="app-muted text-xs">
-                  Start clock: {chart.study_started_at_utc} ({chart.study_start_source})
+                  Start clock: {formatStudyDateTime(chart.study_started_at_utc)} (
+                  {describeStudyStartSource(chart.study_start_source)})
                 </p>
               </div>
               <p className="app-muted text-xs">
