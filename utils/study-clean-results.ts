@@ -356,10 +356,12 @@ export const buildMethodNotes = ({
   shareSummary,
   preset,
   minVotes,
+  rerunStudyIds,
 }: {
   shareSummary: string;
   preset: CleanResultsPreset;
   minVotes: number;
+  rerunStudyIds: number[] | null; // null when the comparison couldn't be loaded
 }) =>
   [
     shareSummary,
@@ -369,6 +371,13 @@ export const buildMethodNotes = ({
     `- Raters needed at least ${pluralize(minVotes, "vote")} to be scored. Raters below that were not scored, so they were not excluded.`,
     '- Positive % is the share of votes that were "funny" or "very funny".',
     `- A caption needs at least ${MIN_VOTES_TO_RANK} votes to be ranked. Ties go to the caption with more votes.`,
+    ...(rerunStudyIds === null
+      ? ["- Could not check whether these captions also ran in other studies."]
+      : rerunStudyIds.length > 0
+        ? [
+            `- Repeat run: at least 80% of these captions also ran in ${rerunStudyIds.length === 1 ? "study" : "studies"} ${rerunStudyIds.join(", ")}. Do not count them as separate sets of captions.`,
+          ]
+        : []),
     "- The study data was not changed. Exclusions apply only to this report.",
     "",
   ].join("\r\n");

@@ -8,6 +8,7 @@ import {
 } from "@/utils/study-clean-results";
 import { loadCleanResults } from "@/utils/study-clean-results-data";
 import { getStudies, getStudyLabel, parseStudyIdParam } from "@/utils/study-engagement-risk";
+import { loadStudyReruns } from "@/utils/study-reruns";
 import { createClient } from "@/utils/supabase/server";
 
 // Downloads a study's clean results (?file=results) or the raters who were
@@ -37,10 +38,12 @@ export async function GET(
   });
 
   if (searchParams.get("file") === "notes") {
+    const reruns = await loadStudyReruns(supabase, studyId);
     const notes = buildMethodNotes({
       shareSummary: buildShareSummary(getStudyLabel(study), captions, summary),
       preset,
       minVotes: minVotes.value,
+      rerunStudyIds: reruns && reruns.matches.map((match) => match.study_id),
     });
     return new NextResponse(`\uFEFF${notes}`, {
       headers: {
