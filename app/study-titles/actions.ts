@@ -33,7 +33,7 @@ export async function saveStudyTitle(formData: FormData) {
   const { error } = title
     ? await supabase
         .from("study_titles")
-        .upsert({ study_id: studyId, title, updated_datetime_utc: new Date().toISOString() })
+        .upsert({ study_id: studyId, title, updated_by: user?.id ?? null, updated_datetime_utc: new Date().toISOString() })
     : await supabase.from("study_titles").delete().eq("study_id", studyId);
 
   if (error) {

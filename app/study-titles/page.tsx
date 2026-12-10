@@ -1,6 +1,7 @@
 import Link from "next/link";
 
-import { getStudies, getStudyLabel } from "@/utils/study-engagement-risk";
+import { getProfilesById, getStudies, getStudyLabel } from "@/utils/study-engagement-risk";
+import { formatStudyDateTime } from "@/utils/study-names";
 import { MAX_STUDY_TITLE_LENGTH } from "@/utils/study-titles-data";
 import { createClient } from "@/utils/supabase/server";
 
@@ -15,7 +16,19 @@ type StudyTitlesPageProps = {
 export default async function StudyTitlesPage({ searchParams }: StudyTitlesPageProps) {
   const params = await searchParams;
   const supabase = await createClient();
-  const studies = await getStudies(supabase);
+  const [studies, { data: titleRows }] = await Promise.all([
+    getStudies(supabase),
+    supabase.from("study_titles").select("study_id, updated_by, updated_datetime_utc"),
+  ]);
+  const editors = await getProfilesById(supabase, [
+    ...new Set((titleRows ?? []).flatMap((row) => (row.updated_by ? [row.updated_by] : []))),
+  ]);
+  const editNotes = new Map(
+    (titleRows ?? []).map((row) => [
+      row.study_id,
+      `Title set by ${(row.updated_by && editors.get(row.updated_by)?.email) || "unknown"} on ${formatStudyDateTime(row.updated_datetime_utc)} (Eastern)`,
+    ]),
+  );
   const savedStudy = studies.find((study) => String(study.id) === params.saved);
 
   return (
@@ -88,6 +101,9 @@ export default async function StudyTitlesPage({ searchParams }: StudyTitlesPageP
                         Save
                       </button>
                     </form>
+                    {editNotes.has(study.id) ? (
+                      <p className="app-muted mt-1 text-xs">{editNotes.get(study.id)}</p>
+                    ) : null}
                   </td>
                 </tr>
               ))}

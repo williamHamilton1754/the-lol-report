@@ -24,6 +24,7 @@ import {
   MAX_MIN_VOTES,
   parseStudyIdParam,
 } from "@/utils/study-engagement-risk";
+import { loadStudyReruns } from "@/utils/study-reruns";
 import { createClient } from "@/utils/supabase/server";
 
 const RESULT_ROWS_SHOWN = 25;
@@ -120,11 +121,10 @@ export default async function StudyCleanResultsPage({
     notFound();
   }
 
-  const { preset, minVotes, riskReport, excludedRaters, captions, summary } = await loadCleanResults(
-    supabase,
-    study,
-    params,
-  );
+  const [
+    { preset, minVotes, riskReport, excludedRaters, captions, summary },
+    reruns,
+  ] = await Promise.all([loadCleanResults(supabase, study, params), loadStudyReruns(supabase, studyId)]);
 
   const pagePath = `/study/${studyId}/clean-results`;
   const minVotesQuery = params.minVotes ? `&minVotes=${encodeURIComponent(params.minVotes)}` : "";
@@ -226,6 +226,28 @@ export default async function StudyCleanResultsPage({
             <p className="app-muted mt-1 text-xs">Original name: {study.slug}</p>
           ) : null}
         </header>
+
+        {reruns && reruns.matches.length > 0 ? (
+          <section className="app-card space-y-2 rounded-xl p-4 text-sm">
+            <h2 className="font-semibold">These captions also ran in other studies</h2>
+            <p className="app-muted">
+              At least 80% of this study&apos;s {reruns.caption_count} different captions also ran
+              in the studies below. Treat them as repeat runs, not separate sets of captions.
+            </p>
+            <ul className="flex flex-wrap gap-2">
+              {reruns.matches.map((match) => (
+                <li key={match.study_id}>
+                  <Link
+                    href={`/study/${match.study_id}/clean-results`}
+                    className="app-button inline-flex rounded-md px-2 py-1 text-xs"
+                  >
+                    Study {match.study_id} ({match.shared} of {reruns.caption_count})
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         <section className="app-card space-y-1 rounded-xl p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
