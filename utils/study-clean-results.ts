@@ -379,5 +379,6 @@ export const buildMethodNotes = ({
           ]
         : []),
     "- The study data was not changed. Exclusions apply only to this report.",
+    '- To open the results CSV in R, use read.csv("file.csv", fileEncoding = "UTF-8-BOM") so the first column name reads correctly. Excel opens it as is.',
     "",
   ].join("\r\n");

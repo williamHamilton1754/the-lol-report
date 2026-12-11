@@ -7,7 +7,7 @@ import {
   isPositiveStudyVote,
 } from "@/utils/study-vote-events";
 import { createClient } from "@/utils/supabase/server";
-import { formatStudyWindow, getStudyLabel } from "@/utils/study-names";
+import { formatStudyDateTime, formatStudyWindow, getStudyLabel } from "@/utils/study-names";
 import { withStudyTitles } from "@/utils/study-titles-data";
 
 const QUERY_CHUNK_SIZE = 120;
@@ -628,7 +628,7 @@ export default async function StudyComparisonPage({
             Weighted score formula: total upvotes / total votes.
           </p>
           <p className="app-muted text-sm">
-            Generated at: {generatedAtUtc}
+            Generated at: {formatStudyDateTime(generatedAtUtc)} (Eastern)
           </p>
           <form method="get" className="flex flex-wrap items-end gap-3">
             <label className="app-muted space-y-1 text-sm">

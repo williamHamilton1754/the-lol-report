@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { RaterNamesHiddenNote, RaterNamesToggle } from "@/components/rater-names-toggle";
 import { ReportLoadForm } from "@/components/report-load-form";
 import { StudyEngagementRiskTable } from "@/components/study-engagement-risk-table";
 import { formatDurationFromMinutes } from "@/utils/format-duration";
+import { areRaterNamesHidden } from "@/utils/rater-names";
 import {
   buildStudyEngagementRiskReport,
   DEFAULT_MIN_VOTES,
@@ -19,7 +21,9 @@ import {
   MAX_MIN_VOTES,
   parseBoundedInteger,
   parseStudyIdParam,
+  type ProfileSummary,
 } from "@/utils/study-engagement-risk";
+import { formatStudyDateTime } from "@/utils/study-names";
 import { createClient } from "@/utils/supabase/server";
 
 type StudyEngagementRiskSearchParams = Promise<{
@@ -70,7 +74,11 @@ export default async function StudyEngagementRiskPage({
     ),
   ]);
   const uniqueProfileIds = [...new Set(voteRows.map((vote) => vote.profile_id))];
-  const profilesById = await getProfilesById(supabase, uniqueProfileIds);
+  // With names hidden, profiles are never loaded, so raters show as "User" and a short ID.
+  const hideRaterNames = await areRaterNamesHidden();
+  const profilesById = hideRaterNames
+    ? new Map<string, ProfileSummary>()
+    : await getProfilesById(supabase, uniqueProfileIds);
   const report = buildStudyEngagementRiskReport({
     study: selectedStudy,
     captionsById,
@@ -92,6 +100,12 @@ export default async function StudyEngagementRiskPage({
               <h1 className="text-2xl font-semibold">Study Engagement Risk</h1>
             </div>
             <div className="flex flex-wrap gap-2">
+              <RaterNamesToggle
+                hidden={hideRaterNames}
+                returnTo={`/study/${requestedStudyId}/engagement-risk${
+                  params.minVotes ? `?minVotes=${encodeURIComponent(params.minVotes)}` : ""
+                }`}
+              />
               <Link
                 href={`/study/${requestedStudyId}/clean-results${
                   params.minVotes ? `?minVotes=${encodeURIComponent(params.minVotes)}` : ""
@@ -117,7 +131,10 @@ export default async function StudyEngagementRiskPage({
             Extremely low vote timing also triggers an absolute speed penalty, so a uniformly
             rushed class still scores as high risk.
           </p>
-          <p className="app-muted text-sm">Generated at: {generatedAtUtc}</p>
+          <p className="app-muted text-sm">
+            Generated at: {formatStudyDateTime(generatedAtUtc)} (Eastern)
+          </p>
+          {hideRaterNames ? <RaterNamesHiddenNote /> : null}
           <ReportLoadForm
             disabled={studies.length === 0}
             className="flex flex-wrap items-end gap-3"

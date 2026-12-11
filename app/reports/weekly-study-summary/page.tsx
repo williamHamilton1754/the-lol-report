@@ -8,7 +8,7 @@ import {
   isPositiveStudyVote,
 } from "@/utils/study-vote-events";
 import { createClient } from "@/utils/supabase/server";
-import { getShortStudyLabel } from "@/utils/study-names";
+import { formatStudyDateTime, getShortStudyLabel } from "@/utils/study-names";
 
 const DEFAULT_STUDY_LIMIT = 8;
 const MAX_STUDY_LIMIT = 52;
@@ -338,7 +338,8 @@ export default async function WeeklyStudySummaryPage({
             </p>
             <h1 className="text-2xl font-semibold">Weekly Humor Study Summary</h1>
             <p className="app-muted text-sm">
-              Studies charted: {chartRows.length} | Generated at: {generatedAtUtc}
+              Studies charted: {chartRows.length} | Generated at:{" "}
+              {formatStudyDateTime(generatedAtUtc)} (Eastern)
             </p>
             <p className="app-muted text-sm">
               This faster view uses study-level aggregates instead of per-caption vote scans.

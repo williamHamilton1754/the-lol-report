@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { CopyToClipboardButton } from "@/components/copy-to-clipboard-button";
+import { RaterNamesHiddenNote, RaterNamesToggle } from "@/components/rater-names-toggle";
 import { ReportLoadForm } from "@/components/report-load-form";
 import { StudyCleanResultsDistribution } from "@/components/study-clean-results-distribution";
 import {
@@ -14,6 +15,7 @@ import {
   type CleanResultsCaption,
   type CleanResultsPreset,
 } from "@/utils/study-clean-results";
+import { areRaterNamesHidden } from "@/utils/rater-names";
 import { loadCleanResults } from "@/utils/study-clean-results-data";
 import {
   DEFAULT_MIN_VOTES,
@@ -121,13 +123,20 @@ export default async function StudyCleanResultsPage({
     notFound();
   }
 
+  const hideRaterNames = await areRaterNamesHidden();
   const [
     { preset, minVotes, riskReport, excludedRaters, captions, summary },
     reruns,
-  ] = await Promise.all([loadCleanResults(supabase, study, params), loadStudyReruns(supabase, studyId)]);
+  ] = await Promise.all([
+    loadCleanResults(supabase, study, params, { hideRaterNames }),
+    loadStudyReruns(supabase, studyId),
+  ]);
 
   const pagePath = `/study/${studyId}/clean-results`;
   const minVotesQuery = params.minVotes ? `&minVotes=${encodeURIComponent(params.minVotes)}` : "";
+  const riskReportPath = `/study/${studyId}/engagement-risk${
+    params.minVotes ? `?minVotes=${encodeURIComponent(params.minVotes)}` : ""
+  }`;
   const settingsQuery = [
     `preset=${preset}`,
     ...(preset === "custom"
@@ -164,16 +173,19 @@ export default async function StudyCleanResultsPage({
               </p>
               <h1 className="text-2xl font-semibold">Clean Results</h1>
             </div>
-            <Link
-              href="/"
-              className="app-button inline-flex rounded-lg px-3 py-2 text-sm font-medium transition"
-            >
-              Home
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <RaterNamesToggle hidden={hideRaterNames} returnTo={`${pagePath}?${settingsQuery}`} />
+              <Link
+                href="/"
+                className="app-button inline-flex rounded-lg px-3 py-2 text-sm font-medium transition"
+              >
+                Home
+              </Link>
+            </div>
           </div>
           <p className="app-muted text-sm">
             See how this study&apos;s caption rankings change without raters flagged by the{" "}
-            <Link href={`/study/${studyId}/engagement-risk`} className="underline">
+            <Link href={riskReportPath} className="underline">
               engagement risk report
             </Link>
             . This only changes this view and its downloads. No study data is edited or deleted.
@@ -188,7 +200,7 @@ export default async function StudyCleanResultsPage({
             pathBuilder={{ fieldName: "studyId", prefix: "/study", suffix: "clean-results" }}
           >
             {/* Exclusions belong to one study, so a new choice here starts over. */}
-            <input type="hidden" name="preset" value="high" />
+            <input type="hidden" name="preset" value={preset === "custom" ? "high" : preset} />
             <input type="hidden" name="exclude" value="" />
             <label className="app-muted space-y-1 text-sm">
               <span className="block">Study</span>
@@ -231,8 +243,10 @@ export default async function StudyCleanResultsPage({
           <section className="app-card space-y-2 rounded-xl p-4 text-sm">
             <h2 className="font-semibold">These captions also ran in other studies</h2>
             <p className="app-muted">
-              At least 80% of this study&apos;s {reruns.caption_count} different captions also ran
-              in the studies below. Treat them as repeat runs, not separate sets of captions.
+              At least 80% of this study&apos;s {reruns.caption_count} different{" "}
+              {reruns.caption_count === 1 ? "caption" : "captions"} also ran in the{" "}
+              {reruns.matches.length === 1 ? "study" : "studies"} below. Treat them as repeat runs,
+              not separate sets of captions.
             </p>
             <ul className="flex flex-wrap gap-2">
               {reruns.matches.map((match) => (
@@ -247,6 +261,12 @@ export default async function StudyCleanResultsPage({
               ))}
             </ul>
           </section>
+        ) : null}
+        {reruns === null ? (
+          <p className="app-muted text-sm">
+            Couldn&apos;t check whether these captions also ran in other studies. Reload the page
+            to try again.
+          </p>
         ) : null}
 
         <section className="app-card space-y-1 rounded-xl p-4">
@@ -285,7 +305,8 @@ export default async function StudyCleanResultsPage({
             </p>
             <p className="mt-2 text-2xl font-semibold">{summary.top_captions_replaced}</p>
             <p className="app-muted mt-1 text-xs">
-              captions fell out of the top {TOP_CAPTION_COUNT}
+              {summary.top_captions_replaced === 1 ? "caption" : "captions"} fell out of the top{" "}
+              {TOP_CAPTION_COUNT}
             </p>
           </article>
           <article className="app-card app-stat-card-sky rounded-xl p-4">
@@ -293,13 +314,15 @@ export default async function StudyCleanResultsPage({
               Biggest Rank Move
             </p>
             <p className="mt-2 text-2xl font-semibold">{summary.biggest_rank_move}</p>
-            <p className="app-muted mt-1 text-xs">places, up or down</p>
+            <p className="app-muted mt-1 text-xs">
+              {summary.biggest_rank_move === 1 ? "place" : "places"}, up or down
+            </p>
           </article>
         </section>
 
         {summary.excluded_votes / Math.max(summary.total_votes, 1) >= HEAVY_EXCLUSION_SHARE ? (
           <p className="text-sm text-amber-700 dark:text-amber-300">
-            This removes more than half of the study&apos;s votes, so the rankings below rest on a
+            This removes half or more of the study&apos;s votes, so the rankings below rest on a
             small part of the original sample. Treat them with caution.
           </p>
         ) : null}
@@ -311,12 +334,14 @@ export default async function StudyCleanResultsPage({
               Flags are a prompt to review, not proof of careless rating. Check the list before
               relying on it.
             </p>
+            {hideRaterNames ? <RaterNamesHiddenNote /> : null}
           </div>
           <div className="flex flex-wrap gap-2">
             {PRESET_LINKS.map((option) => (
               <Link
                 key={option.preset}
                 href={`${pagePath}?preset=${option.preset}${minVotesQuery}`}
+                scroll={false}
                 aria-current={preset === option.preset ? "true" : undefined}
                 className={`app-button rounded-lg px-3 py-2 text-sm font-medium transition ${
                   preset === option.preset ? "app-button-primary" : ""
@@ -384,7 +409,8 @@ export default async function StudyCleanResultsPage({
                 </button>
                 {lowRiskHidden > 0 ? (
                   <p className="app-muted text-sm">
-                    {lowRiskHidden.toLocaleString()} low-risk raters are not listed and stay
+                    {lowRiskHidden.toLocaleString()} low-risk{" "}
+                    {lowRiskHidden === 1 ? "rater is not listed and stays" : "raters are not listed and stay"}{" "}
                     included.
                   </p>
                 ) : null}

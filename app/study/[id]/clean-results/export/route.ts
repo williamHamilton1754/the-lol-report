@@ -6,6 +6,7 @@ import {
   cleanResultsToCsv,
   excludedRatersToCsv,
 } from "@/utils/study-clean-results";
+import { areRaterNamesHidden } from "@/utils/rater-names";
 import { loadCleanResults } from "@/utils/study-clean-results-data";
 import { getStudies, getStudyLabel, parseStudyIdParam } from "@/utils/study-engagement-risk";
 import { loadStudyReruns } from "@/utils/study-reruns";
@@ -14,6 +15,7 @@ import { createClient } from "@/utils/supabase/server";
 // Downloads a study's clean results (?file=results) or the raters who were
 // excluded and why (?file=raters), or the method notes (?file=notes), using the same settings as the page.
 // Access is enforced by proxy.ts and by the signed-in user's RLS policies.
+// With rater names hidden, the raters file lists IDs only, like the page.
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -31,11 +33,16 @@ export async function GET(
 
   const { searchParams } = request.nextUrl;
   const file = searchParams.get("file") === "raters" ? "raters" : "results";
-  const { captions, excludedRaters, minVotes, preset, summary } = await loadCleanResults(supabase, study, {
-    preset: searchParams.get("preset") ?? undefined,
-    exclude: searchParams.getAll("exclude"),
-    minVotes: searchParams.get("minVotes") ?? undefined,
-  });
+  const { captions, excludedRaters, minVotes, preset, summary } = await loadCleanResults(
+    supabase,
+    study,
+    {
+      preset: searchParams.get("preset") ?? undefined,
+      exclude: searchParams.getAll("exclude"),
+      minVotes: searchParams.get("minVotes") ?? undefined,
+    },
+    { hideRaterNames: await areRaterNamesHidden() },
+  );
 
   if (searchParams.get("file") === "notes") {
     const reruns = await loadStudyReruns(supabase, studyId);
@@ -59,7 +66,7 @@ export async function GET(
     file === "raters" ? `study-${studyId}-excluded-raters.csv` : `study-${studyId}-clean-results.csv`;
 
   // The leading BOM tells Excel the file is UTF-8, so captions display correctly.
-  return new NextResponse(`﻿${csv}`, {
+  return new NextResponse(`\uFEFF${csv}`, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": `attachment; filename="${filename}"`,

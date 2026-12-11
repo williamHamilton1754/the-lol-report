@@ -873,7 +873,7 @@ export default async function NewStyleReportPage({
               <p className="app-muted mt-1 text-xs">Original name: {report.study.slug}</p>
             ) : null}
             <p className="app-muted mt-2 text-sm">
-              Study window:{formatStudyWindow(report.study)}
+              Study window: {formatStudyWindow(report.study)}
             </p>
           </section>
 
